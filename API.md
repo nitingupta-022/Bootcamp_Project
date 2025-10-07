@@ -40,7 +40,7 @@ Key features/Constraints of a RESTful API :
 - **JSON/XML** : Data is typically sent and received in JSON or XML formats.
 
 
-# **Types of APIs**
+# **Types of APIs From Syntx POV**
 
 1. **Route-Based APIs** : Operate on predefined routes (URLs) that represent specific actions or resources.
 
@@ -48,13 +48,102 @@ Key features/Constraints of a RESTful API :
     - POST /api/products : Add a new products. 
     - GET /api/Proudcts/:id : Retrieve a product by ID.
 
+    ```python
+    '''Route-Based API'''
+
+    '''taking input in json format'''
+    # Create a doctor 
+    @app.route('/admin/create_doctor', methods = ["POST"]) 
+    def create_doctor() : 
+        if request.method == "POST" : 
+            data = request.get_json() 
+            name = data.get("name")
+            department = data.get("department")
+            experience = data.get("experience")
+            doctor = Doctor(name = name, department = department, exper = erperience)
+            db.session.add(doctor)
+            db.session.commit()
+            return {"message" : "Doctor created successfully!!"}, 200
+
+    # Update doctor details 
+    @app.route('/admin/edit_doctor/<int:doctor_id>', methods = ["PUT"])
+    def edit_doctor(doctor_id) : 
+        doctor = Doctor.query.get_or_404(doctor_id)
+
+        data = request.get_json() 
+        doctor.name = data.get("name")
+        doctor.department = data.get("department")
+        doctor.experience = data.get("experience")
+        db.session.commit()
+        return {"message" : "Doctor details updated successfully!!"}, 200
+
+    # Delete a doctor 
+    @app.route('/admin/delete_doctor/<int:doctor_id>', methods = ["DELETE"]) 
+    def delete_doctor(doctor_id) : 
+        doctor = Doctor.query.get_or_404(doctor_id) 
+
+        db.session.delete(doctor) 
+        db.commit()
+        return {"message" : "Doctor deleted successfully!!"}, 200
+
+
+    '''Giving response in json format'''
+    # Get doctor details 
+    @app.route('admin/create_doctor', methods = ["GET"] ) # this is equivalent to @app.route('/admin/create_doctor', methods = ["POST"]) 
+    def doctor() : 
+        doctors = Doctor.query.all()
+        doctor_json = [ ] 
+        for doctor in doctors : 
+            doctor_dict = {"name" : doctor.name, "department" : doctor.department, "experience" : doctor.experience}
+            doctor_json.append(doctor_dict)
+        return doctor_json, 200
+
+    ```
+
 2. **Class-Based APIs** : Use object-oriented principles, where APIs are structured around classes and methods. 
 
     ```python
-    class ProductAPI : 
-        def get(self, product_id) : 
-            # Fetch product by ID
-        def post(self, data) : 
-            # Add new product
+    from flask import request
+    from flask_restful import Resource, Api
+
+    api = Api()
+
+    '''Class-Based API'''
+    class DoctorApi(Resource) : 
+            def get(self) : 
+                doctors = Doctor.query.all() 
+                doctor_json = [ ]
+                for doctor in doctors : 
+                    doctor_dict = {"name" : doctor.name, "department" : doctor.department, "experience" : doctor.experience} 
+                    doctor_json.append(doctor_dict)
+                return doctor_json, 200
+
+            def post(self) : 
+                data = request.get_json()
+                name = data.get("name")
+                department = data.get("department")
+                experience = data.get("experience")
+                doctor = Doctor(name = name, department = department, experience = experience)
+                db.session.add(doctor)
+                db.session.commit() 
+                return {"message" : "Doctor Created"}, 200
+            
+            def put(self, doctor_id) : 
+                doctor = Doctor.query.get_or_404(doctor_id) 
+                data = request.get_json() 
+                doctor.name = data.get("name") 
+                doctor.department = data.get("department")
+                doctor.experience = data.get("experience")
+                db.session.commit() 
+                return {"message" : "Doctor details Updated"}, 200
+            
+            def delete(self, doctor_id) : 
+                doctor = Doctor.query.get_or_404(doctor_id)
+                db.session.delete(doctor)
+                db.session.commit() 
+                return {"message" : "Doctor Deleted"}, 200
+
+
+    api.add_resource(DoctorApi, '/api/admin/', '/api/admin/<int:doctor_id>')
     ```
 
