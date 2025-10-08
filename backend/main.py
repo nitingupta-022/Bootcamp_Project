@@ -1,37 +1,22 @@
 from flask import Flask, request
+from applications.models import db
+import os  
 
+base_dir = os.path.abspath(os.path.dirname(__file__))
 
 
 # Set up basic application in Flask
 app = Flask(__name__) 
+app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///healthcare.db"
 
 
-
-# Route-Based API
-@app.route("/api/", methods = ["GET", "POST"])
-def home() : 
-    return {"message" : "This is a route-based API"}, 200
-
-
-# Class-Based API
-class Home() : 
-    def get(self) : 
-        return {"message" : "This is a class-based API"}, 200
-    
-    def post(self) : 
-        return {"message" : "This is a class-based-post API"}, 200
-
-house_api = Home()
-
-@app.route("/api/class", methods = ["GET", "POST"])
-def home_api() : 
-    if request.method == "POST" : 
-        return house_api.post()
-    return house_api.get()
-
-
+# registering the db instance with the flask app
+db.init_app(app)
+app.app_context().push()
 
 if __name__ == "__main__" : 
+    # Create database tables
+    db.create_all() 
     app.run(debug = True)
 
 
