@@ -1,5 +1,5 @@
 from flask import Flask, request
-from applications.models import db
+from applications.models import db, User
 import os  
 
 base_dir = os.path.abspath(os.path.dirname(__file__))
@@ -14,9 +14,28 @@ app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///healthcare.db"
 db.init_app(app)
 app.app_context().push()
 
+# Add admin to the database
+def add_admin() : 
+    admin = User.query.filter_by(role = "admin").first()
+    if not admin :
+        admin = User(name = "nitin", email = "nitin@gmail.com", password = "2025", created_at = None, role = "admin")
+        db.session.add(admin)
+        db.session.commit()
+        return "Admin added."
+
+"""
+Steps to add admin to the database : 
+1) prepare a record : prepare a object of that table
+2) add that object to the current db session
+3) save the changes 
+"""
+
+
+
 if __name__ == "__main__" : 
     # Create database tables
     db.create_all() 
+    add_admin()
     app.run(debug = True)
 
 
