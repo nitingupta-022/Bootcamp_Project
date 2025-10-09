@@ -1,5 +1,7 @@
 from flask import Flask, request
 from applications.models import db, User
+from flask_restful import Api
+from applications.api import WelcomeApi, LoginApi, SignUpApi
 import os  
 
 base_dir = os.path.abspath(os.path.dirname(__file__))
@@ -12,6 +14,7 @@ app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///healthcare.db"
 
 # registering the db instance with the flask app
 db.init_app(app)
+api = Api(app)
 app.app_context().push()
 
 # Add admin to the database
@@ -29,6 +32,12 @@ Steps to add admin to the database :
 2) add that object to the current db session
 3) save the changes 
 """
+
+
+# Adding the resources to the api
+api.add_resource(WelcomeApi, "/api/welcome")
+api.add_resource(LoginApi, "/api/login")
+api.add_resource(SignUpApi, "/api/signup")
 
 
 
