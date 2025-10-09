@@ -1,6 +1,7 @@
 from flask import Flask, request
 from applications.models import db, User
 from flask_restful import Api
+from flask_jwt_extended import JWTManager
 from applications.api import WelcomeApi, LoginApi, SignUpApi
 import os  
 
@@ -10,11 +11,14 @@ base_dir = os.path.abspath(os.path.dirname(__file__))
 # Set up basic application in Flask
 app = Flask(__name__) 
 app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///healthcare.db"
+app.config["SECRET_KEY"] = "H-M-S"
+app.config["JWT_SECRET_KEY"] = "healthcare-secret"
 
 
 # registering the db instance with the flask app
 db.init_app(app)
 api = Api(app)
+jwt = JWTManager(app)
 app.app_context().push()
 
 # Add admin to the database
