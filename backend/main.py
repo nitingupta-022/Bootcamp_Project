@@ -2,6 +2,7 @@ from flask import Flask, request
 from applications.models import db, User
 from flask_restful import Api
 from flask_jwt_extended import JWTManager
+from applications.api import cache
 from applications.api import WelcomeApi, LoginApi, SignUpApi
 from applications.api import AdminDashboardApi, AdminDoctorApi, AdminDepartmentApi
 from applications.api import PatientApi, AppointmentApi, TreatmentApi
@@ -18,9 +19,15 @@ app.config["SECRET_KEY"] = "H-M-S"
 app.config["JWT_SECRET_KEY"] = "healthcare-secret"
 app.config["JWT_ACCESS_TOKEN_EXPIRES"] = timedelta(hours = 12)
 
+app.config["CACHE_TYPE"] = 'redis'
+app.config["CACHE_REDIS_HOST"] = 'localhost'
+app.config["CACHE_REDIS_PORT"] = 6379
+app.config["CACHE_REDIS_DB"] = 0
+app.config["CACHE_DEFAULT_TIMEOUT"] = 300
 
 # registering the db instance with the flask app
 db.init_app(app)
+cache.init_app(app)
 api = Api(app)
 jwt = JWTManager(app)
 app.app_context().push()

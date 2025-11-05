@@ -1,8 +1,11 @@
 from flask import request
 from flask_restful import Resource
 from flask_jwt_extended import create_access_token, get_jwt_identity, jwt_required
+from flask_caching import Cache
 from .models import db, User, Department, Doctor, Patient, Appointment, Treatment 
 from datetime import datetime
+
+cache = Cache()
 
 class WelcomeApi(Resource) : 
     @jwt_required()
