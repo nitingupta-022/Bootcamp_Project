@@ -46,6 +46,7 @@ class Doctor(db.Model) :
     user_id = Column(Integer, db.ForeignKey('users.id'), nullable = False)
     department_id = Column(Integer, db.ForeignKey('departments.id'), nullable = False)
     name = Column(String(50), nullable = False)
+    experience = Column(Integer, nullable = False)  # Experience in years
     availability_status = Column(String(20), nullable = False, default = "Available")
 
     # Relationships (One-to-Many)

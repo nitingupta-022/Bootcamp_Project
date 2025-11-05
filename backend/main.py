@@ -3,7 +3,10 @@ from applications.models import db, User
 from flask_restful import Api
 from flask_jwt_extended import JWTManager
 from applications.api import WelcomeApi, LoginApi, SignUpApi
+from applications.api import AdminDashboardApi, AdminDoctorApi, AdminDepartmentApi
+from applications.api import PatientApi, AppointmentApi, TreatmentApi
 import os  
+from datetime import timedelta
 
 base_dir = os.path.abspath(os.path.dirname(__file__))
 
@@ -13,6 +16,7 @@ app = Flask(__name__)
 app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///healthcare.db"
 app.config["SECRET_KEY"] = "H-M-S"
 app.config["JWT_SECRET_KEY"] = "healthcare-secret"
+app.config["JWT_ACCESS_TOKEN_EXPIRES"] = timedelta(hours = 12)
 
 
 # registering the db instance with the flask app
@@ -25,10 +29,28 @@ app.app_context().push()
 def add_admin() : 
     admin = User.query.filter_by(role = "admin").first()
     if not admin :
-        admin = User(name = "nitin", email = "nitin@gmail.com", password = "2025", created_at = None, role = "admin")
+        admin = User(name = "nitin", email = "nitin@gmail.com", password = "2025", role = "admin")
         db.session.add(admin)
         db.session.commit()
         return "Admin added."
+
+# Add initial departments
+def add_departments():
+    from applications.models import Department
+    departments = [
+        {"name": "Cardiology", "description": "Heart and cardiovascular system"},
+        {"name": "Neurology", "description": "Nervous system and brain"},
+        {"name": "Orthopedics", "description": "Bones, joints, and muscles"},
+        {"name": "Pediatrics", "description": "Medical care for children"},
+        {"name": "General Medicine", "description": "General healthcare and diagnosis"}
+    ]
+    
+    for dept_data in departments:
+        if not Department.query.filter_by(name=dept_data["name"]).first():
+            dept = Department(name=dept_data["name"], descripton=dept_data["description"])
+            db.session.add(dept)
+    
+    db.session.commit()
 
 """
 Steps to add admin to the database : 
@@ -40,8 +62,25 @@ Steps to add admin to the database :
 
 # Adding the resources to the api
 api.add_resource(WelcomeApi, "/api/welcome")
+
+# 1. Auth
 api.add_resource(LoginApi, "/api/login")
 api.add_resource(SignUpApi, "/api/signup")
+
+# 2. Admin
+api.add_resource(AdminDashboardApi, "/api/admin/dashboard")
+api.add_resource(AdminDoctorApi, "/api/admin/doctor", "/api/admin/doctor/<int:doctor_id>")
+api.add_resource(AdminDepartmentApi, "/api/admin/department", "/api/admin/department/<int:department_id>")
+
+# 3. Patient Management
+api.add_resource(PatientApi, "/api/patient", "/api/patient/<int:patient_id>")
+
+# 4. Appointments
+api.add_resource(AppointmentApi, "/api/appointment", "/api/appointment/<int:appointment_id>")
+
+# 5. Treatments
+api.add_resource(TreatmentApi, "/api/treatment", "/api/treatment/<int:treatment_id>")
+
 
 
 
@@ -49,6 +88,7 @@ if __name__ == "__main__" :
     # Create database tables
     db.create_all() 
     add_admin()
+    add_departments()
     app.run(debug = True)
 
 
