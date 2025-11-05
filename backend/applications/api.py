@@ -1,4 +1,4 @@
-from flask import request
+from flask import request, current_app as app
 from flask_restful import Resource
 from flask_jwt_extended import create_access_token, get_jwt_identity, jwt_required
 from flask_caching import Cache
@@ -88,6 +88,7 @@ class SignUpApi(Resource) :
 
 class AdminDashboardApi(Resource) : 
     @jwt_required()
+    @cache.cached(timeout = 120)
     def get(self) : 
         current_user = get_jwt_identity()
         if current_user.get("role") != "admin" : 
@@ -116,6 +117,7 @@ class AdminDashboardApi(Resource) :
 
 class AdminDepartmentApi(Resource):
     @jwt_required()
+    @cache.cached(timeout=120)
     def get(self, department_id=None):
         current_user = get_jwt_identity()
         if not current_user or current_user.get("role") != "admin":
@@ -197,6 +199,7 @@ class AdminDepartmentApi(Resource):
 
 class AdminDoctorApi(Resource) : 
     @jwt_required()
+    @cache.cached(timeout=120)
     def get(self):
         current_user = get_jwt_identity()
         if not current_user or current_user.get("role") != "admin":
@@ -303,6 +306,7 @@ class AdminDoctorApi(Resource) :
 
 class PatientApi(Resource):
     @jwt_required()
+    @cache.cached(timeout=120)
     def get(self, patient_id=None):
         current_user = get_jwt_identity()
         
@@ -404,6 +408,7 @@ class PatientApi(Resource):
 
 class AppointmentApi(Resource):
     @jwt_required()
+    @cache.cached(timeout=120)
     def get(self, appointment_id=None):
         current_user = get_jwt_identity()
         
@@ -530,6 +535,7 @@ class AppointmentApi(Resource):
 
 class TreatmentApi(Resource):
     @jwt_required()
+    @cache.cached(timeout=120)
     def get(self, treatment_id=None):
         current_user = get_jwt_identity()
         
@@ -660,6 +666,7 @@ class TreatmentApi(Resource):
 
 class AdminPatientApi(Resource) : 
     @jwt_required()
+    @cache.cached(timeout=120)
     def get(self):
         current_user = get_jwt_identity()
         if not current_user or current_user.get("role") != "admin":

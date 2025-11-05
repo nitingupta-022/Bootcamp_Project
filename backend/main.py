@@ -8,6 +8,7 @@ from applications.api import AdminDashboardApi, AdminDoctorApi, AdminDepartmentA
 from applications.api import PatientApi, AppointmentApi, TreatmentApi
 import os  
 from datetime import timedelta
+import time
 
 base_dir = os.path.abspath(os.path.dirname(__file__))
 
@@ -23,6 +24,7 @@ app.config["CACHE_TYPE"] = 'redis'
 app.config["CACHE_REDIS_HOST"] = 'localhost'
 app.config["CACHE_REDIS_PORT"] = 6379
 app.config["CACHE_REDIS_DB"] = 0
+app.config["CACHE_REDIS_URL"] = "redis://localhost:6379"
 app.config["CACHE_DEFAULT_TIMEOUT"] = 300
 
 # registering the db instance with the flask app
@@ -40,6 +42,12 @@ def add_admin() :
         db.session.add(admin)
         db.session.commit()
         return "Admin added."
+
+@app.route("/test_cache")
+@cache.cached(timeout=10)
+def test_cache():
+    time.sleep(5)
+    return f"Testing is working {time.localtime()}"
 
 # Add initial departments
 def add_departments():
