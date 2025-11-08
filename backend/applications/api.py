@@ -247,8 +247,6 @@ class AdminDoctorApi(Resource) :
         if not user:
             return {"message": "User not found."}, 404
         if user.role != "Doctor":
-            user.role = "Doctor"
-            db.session.commit()
             return {"message": "User must have 'Doctor' role."}, 400
 
         # Check if doctor profile already exists for this user
