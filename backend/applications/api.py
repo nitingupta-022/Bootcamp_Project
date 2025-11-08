@@ -64,9 +64,9 @@ class SignUpApi(Resource) :
         # Check the length of password
         if len(data.get("password").strip()) > 20  or len(data.get("password").strip()) < 8: 
             return {"message" : "Length of Password should be in between 8-20 characters."}, 400
-        # Check the role is valid 
-        if data.get("role") not in ["Patient", "Doctor"]:
-            return {"message" : "Invalid role. Role must be either 'Doctor' or 'Patient'."}, 400
+        # Check the role is valid (only Patient can register directly)
+        if data.get("role") not in ["Patient"]:
+            return {"message" : "Invalid role. Only 'Patient' role is allowed for direct registration. Doctors can only be created by administrators."}, 400
 
 
         user = User.query.filter_by(email = data.get("email")).first()
@@ -229,41 +229,66 @@ class AdminDoctorApi(Resource) :
 
         data = request.get_json() or {}
         fullname = data.get("fullname")
+        email = data.get("email")
+        password = data.get("password")
         department_id = data.get("department_id")
-        user_id = data.get("user_id")
         experience = data.get("experience")
         availability_status = data.get("availability_status", "Available")
         
-        if not fullname or not department_id or not user_id or not experience:
-            return {"message": "Fields 'fullname', 'department_id', 'user_id', and 'experience' are required."}, 400
+        # Validate required fields
+        if not all([fullname, email, password, department_id, experience]):
+            return {"message": "Fields 'fullname', 'email', 'password', 'department_id', and 'experience' are required."}, 400
+
+        # Validate field lengths and formats
+        if len(fullname.strip()) > 50 or len(fullname.strip()) < 4:
+            return {"message": "Length of Name should be between 4-50 characters."}, 400
+        if len(email.strip()) > 120 or "@" not in email:
+            return {"message": "Length of email should be less than 121 char and should contain '@'."}, 400
+        if len(password.strip()) > 20 or len(password.strip()) < 8:
+            return {"message": "Length of Password should be between 8-20 characters."}, 400
 
         # Validate department exists
         dept = Department.query.get(department_id)
         if not dept:
             return {"message": "Department not found."}, 404
+
+        # Check if user with this email already exists
+        existing_user = User.query.filter_by(email=email.strip()).first()
+        if existing_user:
+            return {"message": "User with this email already exists."}, 400
+
+        try:
+            # Create User account first
+            new_user = User(
+                name=fullname.strip(),
+                email=email.strip(),
+                password=password.strip(),
+                role="Doctor"
+            )
+            db.session.add(new_user)
+            db.session.flush()  # This assigns an ID to new_user without committing
+
+            # Create Doctor profile
+            doctor = Doctor(
+                name=fullname.strip(),
+                user_id=new_user.id,
+                department_id=department_id,
+                experience=experience,
+                availability_status=availability_status
+            )
+            db.session.add(doctor)
+            db.session.commit()
             
-        # Validate user exists and is a doctor
-        user = User.query.get(user_id)
-        if not user:
-            return {"message": "User not found."}, 404
-        if user.role != "Doctor":
-            return {"message": "User must have 'Doctor' role."}, 400
-
-        # Check if doctor profile already exists for this user
-        existing_doctor = Doctor.query.filter_by(user_id=user_id).first()
-        if existing_doctor:
-            return {"message": "Doctor profile already exists for this user."}, 400
-
-        doctor = Doctor(
-            name=fullname,
-            user_id=user_id,
-            department_id=department_id,
-            experience=experience,
-            availability_status=availability_status
-        )
-        db.session.add(doctor)
-        db.session.commit()
-        return {"message": "Doctor Created", "doctor_id": doctor.id}, 201
+            return {
+                "message": "Doctor account and profile created successfully. Doctor can now login with their credentials.",
+                "doctor_id": doctor.id,
+                "user_id": new_user.id,
+                "email": new_user.email
+            }, 201
+            
+        except Exception as e:
+            db.session.rollback()
+            return {"message": f"Error creating doctor: {str(e)}"}, 500
 
     @jwt_required()
     def put(self, doctor_id):
@@ -272,25 +297,43 @@ class AdminDoctorApi(Resource) :
             return {"message": "Access forbidden: Admins only."}, 403
 
         doctor = Doctor.query.get_or_404(doctor_id)
+        user = doctor.user
         data = request.get_json() or {}
-        if "name" in data:
-            doctor.name = data.get("name")
-        if "department_id" in data:
-            dept = Department.query.get(data.get("department_id"))
-            if not dept:
-                return {"message": "Department not found."}, 404
-            doctor.department_id = data.get("department_id")
-        if "availability_status" in data:
-            doctor.availability_status = data.get("availability_status")
-        if "user_id" in data:
-            user = User.query.get(data.get("user_id"))
-            if not user:
-                return {"message": "User not found."}, 404
-            if user.role != "Doctor":
-                return {"message": "User must have 'Doctor' role."}, 400
-            doctor.user_id = data.get("user_id")
-        db.session.commit()
-        return {"message": "Doctor details Updated"}, 200
+        
+        try:
+            # Update doctor profile fields
+            if "name" in data:
+                doctor.name = data.get("name")
+                # Also update the user's name to keep them in sync
+                user.name = data.get("name")
+            if "department_id" in data:
+                dept = Department.query.get(data.get("department_id"))
+                if not dept:
+                    return {"message": "Department not found."}, 404
+                doctor.department_id = data.get("department_id")
+            if "availability_status" in data:
+                doctor.availability_status = data.get("availability_status")
+            if "experience" in data:
+                doctor.experience = data.get("experience")
+            
+            # Update user account fields
+            if "email" in data:
+                # Check if email is already taken by another user
+                existing_user = User.query.filter(User.id != user.id, User.email == data.get("email")).first()
+                if existing_user:
+                    return {"message": "Email already exists for another user."}, 400
+                user.email = data.get("email")
+            if "password" in data:
+                if len(data.get("password").strip()) < 8 or len(data.get("password").strip()) > 20:
+                    return {"message": "Password length should be between 8-20 characters."}, 400
+                user.password = data.get("password").strip()
+            
+            db.session.commit()
+            return {"message": "Doctor details updated successfully"}, 200
+            
+        except Exception as e:
+            db.session.rollback()
+            return {"message": f"Error updating doctor: {str(e)}"}, 500
 
     @jwt_required()
     def delete(self, doctor_id):
@@ -299,9 +342,23 @@ class AdminDoctorApi(Resource) :
             return {"message": "Access forbidden: Admins only."}, 403
 
         doctor = Doctor.query.get_or_404(doctor_id)
-        db.session.delete(doctor)
-        db.session.commit()
-        return {"message": "Doctor Deleted"}, 200
+        user = doctor.user
+        
+        try:
+            # Check if doctor has any appointments
+            if doctor.appointments:
+                return {"message": "Cannot delete doctor with existing appointments. Cancel appointments first."}, 400
+            
+            # Delete doctor profile first (due to foreign key constraints)
+            db.session.delete(doctor)
+            # Then delete the associated user account
+            db.session.delete(user)
+            db.session.commit()
+            return {"message": "Doctor and associated user account deleted successfully"}, 200
+            
+        except Exception as e:
+            db.session.rollback()
+            return {"message": f"Error deleting doctor: {str(e)}"}, 500
 
 
 class PatientApi(Resource):
