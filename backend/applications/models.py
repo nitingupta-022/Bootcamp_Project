@@ -62,8 +62,6 @@ class Patient(db.Model) :
     id = Column(Integer, primary_key = True)
     user_id = Column(Integer, db.ForeignKey('users.id'), nullable = False)
     name = Column(String(50), nullable = False)
-    phone = Column(String(10), nullable = True)
-    address = Column(String(200), nullable = True)
 
     # Relationships 
     appointments = db.relationship('Appointment', backref = 'patient', cascade = "all, delete-orphan", lazy = True)

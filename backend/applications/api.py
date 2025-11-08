@@ -79,8 +79,20 @@ class SignUpApi(Resource) :
             password = data.get("password").strip(), 
             role = data.get("role").strip()
         )
+
         db.session.add(new_user)
-        db.session.commit()
+        db.session.flush()  # This assigns an ID to new_user without committing
+
+        # If registering as Patient, also create Patient profile automatically
+        if new_user.role == "Patient":
+            new_patient = Patient(
+                name=new_user.name,
+                user_id=new_user.id
+            )
+            db.session.add(new_patient)
+
+            db.session.commit()
+
         return {"message" : "User signup successfully."}, 201
     
 
@@ -380,8 +392,6 @@ class PatientApi(Resource):
             return {
                 "id": patient.id,
                 "name": patient.name,
-                "phone": patient.phone,
-                "address": patient.address,
                 "user_id": patient.user_id,
                 "email": patient.user.email
             }
@@ -395,8 +405,6 @@ class PatientApi(Resource):
             "patients": [{
                 "id": p.id,
                 "name": p.name,
-                "phone": p.phone,
-                "address": p.address,
                 "user_id": p.user_id,
                 "email": p.user.email
             } for p in patients]
@@ -407,26 +415,52 @@ class PatientApi(Resource):
         current_user = get_jwt_identity()
         data = request.get_json()
         
+        # Validate input data exists
+        if not data:
+            return {"message": "No data provided."}, 400
+        
         # Validate required fields
-        if not all([data.get("name"), data.get("user_id")]):
-            return {"message": "Name and user_id are required."}, 400
+        if not data.get("name"):
+            return {"message": "Name is required."}, 400
+        
+        # Get user_id from current user or from request data
+        user_id = data.get("user_id")
+        if not user_id:
+            # If no user_id provided, use the current logged-in user's ID
+            user_id = current_user.get("user_id")
+        
+        if not user_id:
+            return {"message": "User ID is required."}, 400
             
+        # Validate that user_id exists and refers to a valid user
+        user = User.query.get(user_id)
+        if not user:
+            return {"message": "User not found."}, 404
+            
+        # Validate that the user has the Patient role
+        if user.role != "Patient":
+            return {"message": "User must have 'Patient' role to create a patient profile."}, 400
+        
         # Check if patient profile already exists for this user
-        if Patient.query.filter_by(user_id=data["user_id"]).first():
+        existing_patient = Patient.query.filter_by(user_id=user_id).first()
+        if existing_patient:
             return {"message": "Patient profile already exists for this user."}, 400
-            
+        
+        # Validate name length
+        name = data.get("name", "").strip()
+        if len(name) < 2 or len(name) > 50:
+            return {"message": "Name must be between 2 and 50 characters."}, 400
+        
         # Create new patient
         patient = Patient(
-            name=data["name"],
-            user_id=data["user_id"],
-            phone=data.get("phone"),
-            address=data.get("address")
+            name=name,
+            user_id=user_id
         )
         db.session.add(patient)
         db.session.commit()
-        
+            
         return {"message": "Patient profile created successfully.", "id": patient.id}, 201
-
+            
     @jwt_required()
     def put(self, patient_id):
         current_user = get_jwt_identity()
@@ -441,10 +475,6 @@ class PatientApi(Resource):
         
         if "name" in data:
             patient.name = data["name"]
-        if "phone" in data:
-            patient.phone = data["phone"]
-        if "address" in data:
-            patient.address = data["address"]
             
         db.session.commit()
         return {"message": "Patient profile updated successfully."}
