@@ -269,10 +269,10 @@ Authorization: Bearer <your_jwt_token>
 ```json
 {
     "fullname": "Dr. Jane Smith",
+    "email": "dr.john@hospital.com",
+    "password": "doctorpass123",
     "department_id": 1,
-    "user_id": 3,
-    "experience": 10,
-    "availability_status": "Available"
+    "experience": 10
 }
 ```
 
@@ -337,8 +337,6 @@ Authorization: Bearer <your_jwt_token>
         {
             "id": 1,
             "name": "John Doe",
-            "phone": "1234567890",
-            "address": "123 Main St",
             "user_id": 4,
             "email": "john@example.com"
         }
@@ -355,8 +353,6 @@ Authorization: Bearer <your_jwt_token>
 {
     "id": 1,
     "name": "John Doe",
-    "phone": "1234567890",
-    "address": "123 Main St",
     "user_id": 4,
     "email": "john@example.com"
 }
@@ -371,8 +367,6 @@ Authorization: Bearer <your_jwt_token>
 {
     "name": "Jane Doe",
     "user_id": 5,
-    "phone": "9876543210",
-    "address": "456 Oak St"
 }
 ```
 

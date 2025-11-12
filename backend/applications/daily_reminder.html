@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Daily Appointment Reminder</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f5f7fa;
+            color: #333;
+        }
+        .container {
+            max-width: 600px;
+            margin: 20px auto;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        .header {
+            background: linear-gradient(135deg, #4CAF50 0%, #45a049 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        .header h1 {
+            margin: 0 0 10px 0;
+            font-size: 1.8em;
+            font-weight: 300;
+        }
+        .header .icon {
+            font-size: 2em;
+            margin-bottom: 10px;
+        }
+        .content {
+            padding: 30px;
+        }
+        .appointment-card {
+            background: #f8f9ff;
+            padding: 20px;
+            border-radius: 8px;
+            border-left: 4px solid #4CAF50;
+            margin: 20px 0;
+        }
+        .appointment-detail {
+            margin: 10px 0;
+            display: flex;
+            align-items: center;
+        }
+        .detail-icon {
+            font-size: 1.2em;
+            margin-right: 10px;
+            width: 20px;
+        }
+        .detail-label {
+            font-weight: 600;
+            color: #555;
+            margin-right: 10px;
+            min-width: 80px;
+        }
+        .detail-value {
+            color: #333;
+        }
+        .status {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 15px;
+            font-size: 0.85em;
+            font-weight: 500;
+            text-transform: uppercase;
+        }
+        .status.scheduled {
+            background-color: #e3f2fd;
+            color: #1976d2;
+        }
+        .status.confirmed {
+            background-color: #e8f5e8;
+            color: #2e7d32;
+        }
+        .reminder-note {
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 20px 0;
+        }
+        .reminder-note strong {
+            color: #856404;
+        }
+        .footer {
+            background: #f8f9fa;
+            padding: 20px;
+            text-align: center;
+            color: #666;
+        }
+        .footer-message {
+            font-style: italic;
+            margin-bottom: 10px;
+        }
+        .contact-info {
+            font-size: 0.9em;
+            color: #888;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="icon">🏥</div>
+            <h1>Daily Appointment Reminder</h1>
+            <p>Hello {{ username }}! You have an appointment today.</p>
+        </div>
+
+        <div class="content">
+            <div class="appointment-card">
+                <h2 style="margin-top: 0; color: #4CAF50;">📅 Today's Appointment</h2>
+                
+                <div class="appointment-detail">
+                    <span class="detail-icon">👤</span>
+                    <span class="detail-label">Patient:</span>
+                    <span class="detail-value">{{ data.patient_name }}</span>
+                </div>
+                
+                <div class="appointment-detail">
+                    <span class="detail-icon">👨‍⚕️</span>
+                    <span class="detail-label">Doctor:</span>
+                    <span class="detail-value">Dr. {{ data.doctor_name }}</span>
+                </div>
+                
+                {% if data.department %}
+                <div class="appointment-detail">
+                    <span class="detail-icon">🏢</span>
+                    <span class="detail-label">Department:</span>
+                    <span class="detail-value">{{ data.department }}</span>
+                </div>
+                {% endif %}
+                
+                <div class="appointment-detail">
+                    <span class="detail-icon">📅</span>
+                    <span class="detail-label">Date:</span>
+                    <span class="detail-value">{{ data.appointment_date }}</span>
+                </div>
+                
+                <div class="appointment-detail">
+                    <span class="detail-icon">🕒</span>
+                    <span class="detail-label">Time:</span>
+                    <span class="detail-value">{{ data.appointment_time }}</span>
+                </div>
+                
+                {% if data.status %}
+                <div class="appointment-detail">
+                    <span class="detail-icon">📋</span>
+                    <span class="detail-label">Status:</span>
+                    <span class="detail-value">
+                        <span class="status {{ data.status.lower() }}">{{ data.status }}</span>
+                    </span>
+                </div>
+                {% endif %}
+            </div>
+
+            <div class="reminder-note">
+                <strong>⚠️ Important Reminder:</strong><br>
+                Please arrive <strong>15 minutes early</strong> for your appointment to complete any necessary paperwork and check-in procedures.
+            </div>
+
+            {% if data.total_appointments %}
+            <div style="background: #e8f4f8; padding: 15px; border-radius: 8px; margin-top: 20px;">
+                <h3 style="margin-top: 0; color: #1976d2;">📊 Monthly Summary</h3>
+                <p><strong>Total Appointments This Month:</strong> {{ data.total_appointments }}</p>
+                {% if data.month_period %}
+                <p><strong>Report Period:</strong> {{ data.month_period }}</p>
+                {% endif %}
+            </div>
+            {% endif %}
+        </div>
+
+        <div class="footer">
+            <p class="footer-message">🌟 Stay Healthy & Take Care! 🌟</p>
+            <p class="contact-info">
+                For any changes or queries, please contact our reception desk.<br>
+                This is an automated reminder from Healthcare Management System.
+            </p>
+        </div>
+    </div>
+</body>
+</html>
