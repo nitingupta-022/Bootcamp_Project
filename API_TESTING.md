@@ -625,6 +625,46 @@ Authorization: Bearer <your_jwt_token>
 
 ---
 
+## 9. Data Export API (Patient Only)
+
+### 9.1 Export Treatment History
+**GET** `/api/patient/export`
+- **Headers:** `Authorization: Bearer <patient_token>`
+
+**Expected Response (202):**
+```json
+{
+    "message": "Your treatment history export has been initiated. You will receive an email at patient@example.com once the export is complete.",
+    "task_id": "abc123def456", 
+    "status": "processing",
+    "appointments_to_export": 3
+}
+```
+
+**Error Tests:**
+- ❌ Non-patient access: `{"message": "Access Denied. Only patients can export treatment history."}`
+- ❌ No patient profile: `{"message": "Patient profile not found"}`
+- ❌ No appointments: `{"message": "No treatment history found to export"}`
+
+### 9.2 Prerequisites
+```bash
+# Required services
+redis-server
+celery -A main.celery worker --loglevel=info  
+mailhog
+python main.py
+```
+
+### 9.3 CSV Content
+Exported file contains: Appointment ID, Doctor Name, Department, DateTime, Status, Diagnosis, Prescription, Notes
+
+### 9.4 Email Verification
+- Check MailHog: http://localhost:8025
+- Email subject: "🏥 Your Treatment History Export is Ready"
+- Contains CSV attachment with patient data
+
+---
+
 ## Test Scenarios
 
 ### Complete User Journey Test

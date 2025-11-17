@@ -6,11 +6,14 @@ import os
 import smtplib
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
+from email.mime.base import MIMEBase 
+from email import encoders
+import csv
 from datetime import datetime, timedelta
 from collections import Counter
 
 
-def send_mail(email, subject, email_content) : 
+def send_mail(email, subject, email_content, attachment=None) : 
     # Define email server and credentials
     smtp_server_host = "localhost"
     smtp_port = 1025
@@ -24,6 +27,19 @@ def send_mail(email, subject, email_content) :
 
     # Attach HTML content to the email
     msg.attach(MIMEText(email_content, "html"))
+
+    # Attach file if provided
+    if attachment : 
+        with open(attachment, "rb") as attachment_file:
+            part = MIMEBase('application', 'octet-stream')
+            part.set_payload(attachment_file.read())
+            encoders.encode_base64(part)
+        print(os.path.basename(attachment))
+        part.add_header(
+            'Content-Disposition',
+            f'attachment; filename= {os.path.basename(attachment)}',
+        )
+        msg.attach(part)
 
     # MailHog doesn't require authentication
     with smtplib.SMTP(host=smtp_server_host, port=smtp_port) as server:
@@ -47,12 +63,19 @@ def setup_periodic_tasks(sender, **kwargs) :
 
     sender.add_periodic_task(10.0, daily_reminder.s(), name = 'daily_reminder at every 10 seconds for testing')
 
-    # Executes every Monday morning at 6:30 p.m.
+    # Executes every Monday evening at 6:30 p.m.
     sender.add_periodic_task(
         crontab(hour = 18, minute = 30), 
-        daily_reminder.s()
+        daily_reminder.s(),
+        name = 'daily_reminder at 6:30 PM'
     )
 
+    # Executes on the 1st day of every month.   
+    sender.add_periodic_task(
+        crontab(day_of_month='1', month_of_year='*'),
+        month_report.s(),
+        name = 'month_report at 1st of every month'
+    )
 
 @celery.task 
 def test(arg) : 
@@ -171,3 +194,95 @@ def get_doctor_html_report(doctor_name, data):
         jinja_template = Template(file.read())
         html_report = jinja_template.render(data=data)
         return html_report
+    
+
+"""Export Data Task"""
+@celery.task
+def data_export(user_id, email) : 
+    # Fix: Get patient by user_id, not by patient.id
+    patient = Patient.query.filter_by(user_id=user_id).first()
+    if not patient : 
+        print(f"Patient with user_id {user_id} not found.")
+        return
+    
+    appointments = Appointment.query.filter_by(patient_id=patient.id).all()
+    treatments = []
+    appointment_ids = [apt.id for apt in appointments]
+    if len(appointment_ids) > 0 :
+        treatments = Treatment.query.filter(Treatment.appointment_id.in_(appointment_ids)).all()
+    
+    # Prepare CSV data with patient treatment history
+    csv_data = []
+    csv_data.append(['Appointment ID', 'Doctor Name', 'Department', 'Appointment DateTime', 'Status', 'Diagnosis', 'Prescription', 'Notes'])
+    
+    for appointment in appointments :
+        doctor = appointment.doctor
+        treatment = next((t for t in treatments if t.appointment_id == appointment.id), None)
+        
+        diagnosis = treatment.diagnosis if treatment else 'Not Available'
+        prescription = treatment.prescription if treatment else 'Not Available'
+        notes = treatment.notes if treatment else 'Not Available'
+        
+        csv_data.append([
+            appointment.id,
+            doctor.name if doctor else 'Unknown',
+            doctor.department.name if doctor and doctor.department else 'General',
+            appointment.appointment_datetime.strftime("%Y-%m-%d %H:%M:%S"),
+            appointment.status,
+            diagnosis,
+            prescription,
+            notes
+        ])
+    
+    # Create CSV file with timestamp to avoid conflicts
+    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    csv_filename = f"patient_{patient.id}_treatment_history_{timestamp}.csv"
+    
+    try:
+        # Write CSV data to file
+        with open(csv_filename, 'w', newline='', encoding='utf-8') as file:
+            writer = csv.writer(file)
+            writer.writerows(csv_data)
+        
+        total_appointments = len(appointments)
+        completed_appointments = len([apt for apt in appointments if apt.status == 'COMPLETED'])
+        
+        email_content = f"""
+        <html>
+        <body>
+            <h2>🏥 Your Treatment History Export</h2>
+            <p>Dear {patient.name},</p>
+            <p>Your treatment history export has been successfully generated and is attached to this email.</p>
+            
+            <h3>📊 Summary:</h3>
+            <ul>
+                <li><strong>Total Appointments:</strong> {total_appointments}</li>
+                <li><strong>Completed Appointments:</strong> {completed_appointments}</li>
+                <li><strong>Export Generated:</strong> {datetime.now().strftime("%B %d, %Y at %I:%M %p")}</li>
+            </ul>
+            
+            <p>The CSV file contains all your appointment details, diagnoses, prescriptions, and treatment notes.</p>
+            
+            <p>If you have any questions about your treatment history, please contact our support team.</p>
+            
+            <p>Best regards,<br/>
+            <strong>Hospital Management Team</strong></p>
+        </body>
+        </html>
+        """
+        
+        # Send email with CSV attachment
+        send_mail(email, "🏥 Your Treatment History Export is Ready", email_content, csv_filename)
+        
+        # Clean up: Remove the temporary CSV file
+        os.remove(csv_filename)
+        
+        print(f"✅ Data export completed successfully for patient {patient.name} ({patient.id}) and emailed to {email}")
+        return f"Data export completed successfully. {total_appointments} appointments exported."
+        
+    except Exception as e:
+        print(f"Error during data export for patient {patient.id}: {str(e)}")
+        # Clean up file if it exists
+        if os.path.exists(csv_filename):
+            os.remove(csv_filename)
+        return f"Data export failed: {str(e)}"

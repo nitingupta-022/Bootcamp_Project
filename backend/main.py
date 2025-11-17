@@ -11,6 +11,7 @@ from applications.task import *
 import os  
 from datetime import timedelta
 import time
+from applications.ExportDataApi import ExportDataApi
 
 base_dir = os.path.abspath(os.path.dirname(__file__))
 
@@ -105,7 +106,8 @@ api.add_resource(AppointmentApi, "/api/appointment", "/api/appointment/<int:appo
 # 5. Treatments
 api.add_resource(TreatmentApi, "/api/treatment", "/api/treatment/<int:treatment_id>")
 
-
+# 6. Data Export
+api.add_resource(ExportDataApi, "/api/patient/export")
 
 
 if __name__ == "__main__" : 
