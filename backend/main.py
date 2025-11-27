@@ -2,6 +2,7 @@ from flask import Flask, request
 from applications.models import db, User
 from flask_restful import Api
 from flask_jwt_extended import JWTManager
+from flask_cors import CORS
 from applications.api import cache
 from applications.api import WelcomeApi, LoginApi, SignUpApi
 from applications.api import AdminDashboardApi, AdminDoctorApi, AdminDepartmentApi
@@ -17,7 +18,15 @@ base_dir = os.path.abspath(os.path.dirname(__file__))
 
 
 # Set up basic application in Flask
-app = Flask(__name__) 
+app = Flask(__name__)
+
+# Enable CORS for all routes with all methods
+CORS(app, 
+     origins=["http://localhost:3000", "http://localhost:5173", "http://127.0.0.1:3000", "http://127.0.0.1:5173"],
+     methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+     allow_headers=["Content-Type", "Authorization"],
+     supports_credentials=True)
+
 app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///healthcare.db"
 app.config["SECRET_KEY"] = "H-M-S"
 app.config["JWT_SECRET_KEY"] = "healthcare-secret"
