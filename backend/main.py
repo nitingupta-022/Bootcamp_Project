@@ -6,7 +6,7 @@ from flask_cors import CORS
 from applications.api import cache
 from applications.api import WelcomeApi, LoginApi, SignUpApi
 from applications.api import AdminDashboardApi, AdminDoctorApi, AdminDepartmentApi
-from applications.api import PatientApi, AppointmentApi, TreatmentApi
+from applications.api import PatientApi, AppointmentApi, TreatmentApi, PatientHistoryApi
 from applications.worker import celery
 from applications.task import *
 import os  
@@ -108,6 +108,7 @@ api.add_resource(AdminDepartmentApi, "/api/admin/department", "/api/admin/depart
 
 # 3. Patient Management
 api.add_resource(PatientApi, "/api/patient", "/api/patient/<int:patient_id>")
+api.add_resource(PatientHistoryApi, "/api/patient/<int:patient_id>/history")
 
 # 4. Appointments
 api.add_resource(AppointmentApi, "/api/appointment", "/api/appointment/<int:appointment_id>")

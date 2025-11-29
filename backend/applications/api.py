@@ -212,11 +212,31 @@ class AdminDepartmentApi(Resource):
 class AdminDoctorApi(Resource) : 
     @jwt_required()
     @cache.cached(timeout=120)
-    def get(self):
+    def get(self, doctor_id=None):
         current_user = get_jwt_identity()
         if not current_user or current_user.get("role") != "admin":
             return {"message": "Access forbidden: Admins only."}, 403
 
+        # If doctor_id is provided, return single doctor
+        if doctor_id:
+            doctor = Doctor.query.get_or_404(doctor_id)
+            dept_name = doctor.department.name if getattr(doctor, "department", None) else None
+            user_email = doctor.user.email if getattr(doctor, "user", None) else None
+            
+            return {
+                "doctor": {
+                    "id": doctor.id,
+                    "user_id": doctor.user_id,
+                    "email": user_email,
+                    "fullname": doctor.name,
+                    "department_id": doctor.department_id,
+                    "department_name": dept_name,
+                    "experience": doctor.experience,
+                    "availability_status": getattr(doctor, "availability_status", None),
+                }
+            }, 200
+
+        # Otherwise, return all doctors
         doctors = Doctor.query.all()
         doctor_json = []
         for d in doctors:
@@ -464,7 +484,11 @@ class PatientApi(Resource):
     @jwt_required()
     def put(self, patient_id):
         current_user = get_jwt_identity()
+        print(f"PUT request for patient_id: {patient_id}")
+        print(f"Current user: {current_user}")
+        
         patient = Patient.query.get_or_404(patient_id)
+        print(f"Patient found: {patient.name}")
         
         # Only admin or the patient themselves can update
         if (current_user.get("role") != "admin" and 
@@ -472,11 +496,19 @@ class PatientApi(Resource):
             return {"message": "Access forbidden"}, 403
             
         data = request.get_json()
+        print(f"Received data: {data}")
         
         if "name" in data:
+            old_name = patient.name
             patient.name = data["name"]
+            # Also update the User table to keep them in sync
+            user = User.query.get(patient.user_id)
+            if user:
+                user.name = data["name"]
+                print(f"Updating name in both Patient and User tables from '{old_name}' to '{patient.name}'")
             
         db.session.commit()
+        print("Database commit successful")
         return {"message": "Patient profile updated successfully."}
 
     @jwt_required()
@@ -515,7 +547,8 @@ class AppointmentApi(Resource):
                 "patient_id": appointment.patient_id,
                 "patient_name": appointment.patient.name,
                 "datetime": appointment.appointment_datetime.isoformat(),
-                "status": appointment.status
+                "status": appointment.status,
+                "department": appointment.doctor.department.name if appointment.doctor.department else None
             }
         
         # List appointments based on role
@@ -540,7 +573,8 @@ class AppointmentApi(Resource):
                 "patient_id": a.patient_id,
                 "patient_name": a.patient.name,
                 "datetime": a.appointment_datetime.isoformat(),
-                "status": a.status
+                "status": a.status,
+                "department": a.doctor.department.name if a.doctor.department else None
             } for a in appointments]
         }
 
@@ -771,4 +805,50 @@ class AdminPatientApi(Resource) :
                 "age": getattr(p, "age", None)
             })
         return {"patients": patient_json}, 200  
+
+
+class PatientHistoryApi(Resource):
+    @jwt_required()
+    def get(self, patient_id):
+        current_user = get_jwt_identity()
+        
+        # Check access rights
+        patient = Patient.query.get_or_404(patient_id)
+        
+        # Only admin or the patient themselves can view history
+        if (current_user.get("role") != "admin" and 
+            current_user.get("user_id") != patient.user_id):
+            return {"message": "Access forbidden"}, 403
+        
+        # Get all appointments for this patient with their treatments
+        appointments = Appointment.query.filter_by(patient_id=patient_id).order_by(Appointment.appointment_datetime.desc()).all()
+        
+        visits = []
+        for idx, appointment in enumerate(appointments, 1):
+            treatment = Treatment.query.filter_by(appointment_id=appointment.id).first()
+            
+            visit = {
+                "visitNo": idx,
+                "visitType": appointment.status,
+                "appointmentDate": appointment.appointment_datetime.strftime("%Y-%m-%d %H:%M"),
+                "testsDone": treatment.notes if treatment else "N/A",
+                "diagnosis": treatment.diagnosis if treatment else "N/A",
+                "prescription": treatment.prescription if treatment else "N/A",
+                "medicines": treatment.prescription if treatment else "N/A",
+                "doctorName": appointment.doctor.name if appointment.doctor else "N/A",
+                "department": appointment.doctor.department.name if appointment.doctor and appointment.doctor.department else "N/A"
+            }
+            visits.append(visit)
+        
+        # Get the most recent doctor and department
+        latest_appointment = appointments[0] if appointments else None
+        doctor_name = latest_appointment.doctor.name if latest_appointment and latest_appointment.doctor else "N/A"
+        department = latest_appointment.doctor.department.name if latest_appointment and latest_appointment.doctor and latest_appointment.doctor.department else "N/A"
+        
+        return {
+            "patientName": patient.name,
+            "doctorName": doctor_name,
+            "department": department,
+            "visits": visits
+        }, 200
     

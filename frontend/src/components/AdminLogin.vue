@@ -64,7 +64,7 @@ export default {
                     // handle success
                     alert("Login Successful");
                     localStorage.setItem('adminToken', result.token);
-                    this.$router.push('/admin');
+                    this.$router.push('/admin-dashboard');
                 }
 
             } catch (error) {

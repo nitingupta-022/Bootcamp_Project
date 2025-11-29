@@ -3,7 +3,7 @@
         <div class="row justify-content-center">
             <div class="col-md-8">
                 <div class="card">
-                    <div class="card-header">User Login</div>
+                    <div class="card-header"><h5>Patient Login</h5></div>
                     <div class="card-body">
                         <form @submit.prevent="loginUser">
                             <div class="form-group">
@@ -16,6 +16,7 @@
                             </div>
                             <div v-if="errorMessage" class="text-danger">{{ errorMessage }}</div>
                             <button type="submit" class="btn btn-primary">Login</button>
+                            <router-link to="/patient-signup" class="btn btn-success ms-2">Sign up</router-link>
                         </form>
                     </div>
                 </div>
