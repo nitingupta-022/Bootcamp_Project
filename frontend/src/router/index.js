@@ -11,6 +11,10 @@ import DoctorUpdate from '@/components/DoctorUpdate.vue'
 import PatientUpdate from '@/components/PatientUpdate.vue'
 import PatientHistory from '@/components/PatientHistory.vue'
 
+import DoctorDashboard from '@/components/DoctorDashboard.vue'
+import PatientTreatmentUpdate from '@/components/PatientTreatmentUpdate.vue'
+import DoctorAvilability from '@/components/DoctorAvilability.vue'
+
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
@@ -66,7 +70,25 @@ const router = createRouter({
       name: 'patient-history',
       component: PatientHistory,
       props: true
-    }
+    },
+    {
+      path: '/doctor-dashboard',
+      name: 'doctor-dashboard',
+      component: DoctorDashboard,
+    },
+    {
+      path: '/patient-treatment-update/:id',
+      name: 'patient-treatment-update',
+      component: PatientTreatmentUpdate,
+      props: true
+    },
+    {
+      path: '/doctor-availability',
+      name: 'doctor-availability',
+      component: DoctorAvilability,
+    },
+
+
   ],
 })
 

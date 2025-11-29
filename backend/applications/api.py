@@ -835,6 +835,7 @@ class PatientHistoryApi(Resource):
                 "diagnosis": treatment.diagnosis if treatment else "N/A",
                 "prescription": treatment.prescription if treatment else "N/A",
                 "medicines": treatment.prescription if treatment else "N/A",
+                "notes": treatment.notes if treatment else "N/A",
                 "doctorName": appointment.doctor.name if appointment.doctor else "N/A",
                 "department": appointment.doctor.department.name if appointment.doctor and appointment.doctor.department else "N/A"
             }
@@ -851,4 +852,3 @@ class PatientHistoryApi(Resource):
             "department": department,
             "visits": visits
         }, 200
-    

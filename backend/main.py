@@ -7,6 +7,7 @@ from applications.api import cache
 from applications.api import WelcomeApi, LoginApi, SignUpApi
 from applications.api import AdminDashboardApi, AdminDoctorApi, AdminDepartmentApi
 from applications.api import PatientApi, AppointmentApi, TreatmentApi, PatientHistoryApi
+from applications.DoctorAvailabilityApi import DoctorAvailabilityApi
 from applications.worker import celery
 from applications.task import *
 import os  
@@ -116,7 +117,10 @@ api.add_resource(AppointmentApi, "/api/appointment", "/api/appointment/<int:appo
 # 5. Treatments
 api.add_resource(TreatmentApi, "/api/treatment", "/api/treatment/<int:treatment_id>")
 
-# 6. Data Export
+# 6. Doctor Availability
+api.add_resource(DoctorAvailabilityApi, "/api/doctor/availability")
+
+# 7. Data Export
 api.add_resource(ExportDataApi, "/api/patient/export")
 
 

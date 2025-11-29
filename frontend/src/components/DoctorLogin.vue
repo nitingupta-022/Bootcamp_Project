@@ -63,7 +63,7 @@ export default {
                     // handle success
                     alert("Login Successful");
                     localStorage.setItem('doctorToken', result.token);
-                    this.$router.push('/doctor');
+                    this.$router.push('/doctor-dashboard');
                 }
 
             } catch (error) {
