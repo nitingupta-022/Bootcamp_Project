@@ -72,7 +72,7 @@ export default {
         async fetchPatientHistory() {
             try {
                 const patientId = this.$route.params.id
-                const token = localStorage.getItem('adminToken')
+                const token = localStorage.getItem('patientToken')
                 
                 console.log('Fetching history for patient ID:', patientId)
                 

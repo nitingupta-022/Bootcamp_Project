@@ -393,6 +393,37 @@ class AdminDoctorApi(Resource) :
             return {"message": f"Error deleting doctor: {str(e)}"}, 500
 
 
+class DoctorProfileApi(Resource):
+    @jwt_required()
+    def get(self):
+        """Get current logged-in doctor's profile"""
+        current_user = get_jwt_identity()
+        
+        # Only doctors can access this endpoint
+        if current_user.get("role") != "Doctor":
+            return {"message": "Access forbidden: Doctors only."}, 403
+        
+        # Find doctor by user_id
+        doctor = Doctor.query.filter_by(user_id=current_user.get("user_id")).first()
+        
+        if not doctor:
+            return {"message": "Doctor profile not found."}, 404
+        
+        # Get department name
+        dept_name = doctor.department.name if doctor.department else None
+        
+        return {
+            "id": doctor.id,
+            "name": doctor.name,
+            "user_id": doctor.user_id,
+            "email": doctor.user.email if doctor.user else None,
+            "department_id": doctor.department_id,
+            "department_name": dept_name,
+            "experience": doctor.experience,
+            "availability_status": doctor.availability_status
+        }, 200
+
+
 class PatientApi(Resource):
     @jwt_required()
     @cache.cached(timeout=120)
@@ -527,7 +558,6 @@ class PatientApi(Resource):
 
 class AppointmentApi(Resource):
     @jwt_required()
-    @cache.cached(timeout=120)
     def get(self, appointment_id=None):
         current_user = get_jwt_identity()
         
@@ -584,8 +614,29 @@ class AppointmentApi(Resource):
         data = request.get_json()
         
         # Validate required fields
-        if not all([data.get("doctor_id"), data.get("patient_id"), data.get("appointment_datetime")]):
-            return {"message": "Doctor ID, patient ID and appointment datetime are required."}, 400
+        if not all([data.get("doctor_id"), data.get("appointment_datetime")]):
+            return {"message": "Doctor ID and appointment datetime are required."}, 400
+        
+        # Get patient_id - either from request or lookup by user_id
+        patient_id = data.get("patient_id")
+        if not patient_id:
+            # Look up patient by current user's user_id
+            patient = Patient.query.filter_by(user_id=current_user.get("user_id")).first()
+            if not patient:
+                # Create patient profile if it doesn't exist
+                user = User.query.get(current_user.get("user_id"))
+                if not user:
+                    return {"message": "User not found."}, 404
+                
+                # Create new patient profile
+                patient = Patient(
+                    name=user.name,
+                    user_id=user.id
+                )
+                db.session.add(patient)
+                db.session.flush()  # Get the patient ID
+            
+            patient_id = patient.id
         
         # Convert datetime string to datetime object
         try:
@@ -593,20 +644,41 @@ class AppointmentApi(Resource):
         except ValueError:
             return {"message": "Invalid datetime format. Use ISO format (e.g., 2025-11-04T10:00:00)"}, 400
         
-        # Check if doctor exists and is available
+        # Check if doctor exists
         doctor = Doctor.query.get_or_404(data["doctor_id"])
-        if doctor.availability_status != "Available":
-            return {"message": "Doctor is not available for appointments"}, 400
+        
+        # Check if doctor already has an appointment at this time (not cancelled)
+        existing_doctor_appointment = Appointment.query.filter(
+            Appointment.doctor_id == data["doctor_id"],
+            Appointment.appointment_datetime == appointment_datetime,
+            Appointment.status != "CANCELLED"
+        ).first()
+        
+        if existing_doctor_appointment:
+            return {"message": "Doctor already has an appointment at this time. Please choose a different time."}, 409
+        
+        # Check if patient already has an appointment at this time (not cancelled)
+        existing_patient_appointment = Appointment.query.filter(
+            Appointment.patient_id == patient_id,
+            Appointment.appointment_datetime == appointment_datetime,
+            Appointment.status != "CANCELLED"
+        ).first()
+        
+        if existing_patient_appointment:
+            return {"message": "You already have an appointment at this time. Please choose a different time."}, 409
         
         # Create appointment
         appointment = Appointment(
             doctor_id=data["doctor_id"],
-            patient_id=data["patient_id"],
+            patient_id=patient_id,
             appointment_datetime=appointment_datetime,
             status=data.get("status", "SCHEDULED")
         )
         db.session.add(appointment)
         db.session.commit()
+        
+        # Clear cache to ensure fresh data on next GET
+        cache.clear()
         
         return {"message": "Appointment scheduled successfully.", "id": appointment.id}, 201
 

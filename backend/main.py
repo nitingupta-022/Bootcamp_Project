@@ -7,7 +7,10 @@ from applications.api import cache
 from applications.api import WelcomeApi, LoginApi, SignUpApi
 from applications.api import AdminDashboardApi, AdminDoctorApi, AdminDepartmentApi
 from applications.api import PatientApi, AppointmentApi, TreatmentApi, PatientHistoryApi
+from applications.api import DoctorProfileApi
 from applications.DoctorAvailabilityApi import DoctorAvailabilityApi
+from applications.PublicDoctorApi import PublicDoctorApi
+from applications.PublicDepartmentApi import PublicDepartmentApi
 from applications.worker import celery
 from applications.task import *
 import os  
@@ -107,6 +110,9 @@ api.add_resource(AdminDashboardApi, "/api/admin/dashboard")
 api.add_resource(AdminDoctorApi, "/api/admin/doctor", "/api/admin/doctor/<int:doctor_id>")
 api.add_resource(AdminDepartmentApi, "/api/admin/department", "/api/admin/department/<int:department_id>")
 
+# 2.5 Doctor Profile
+api.add_resource(DoctorProfileApi, "/api/doctor/profile")
+
 # 3. Patient Management
 api.add_resource(PatientApi, "/api/patient", "/api/patient/<int:patient_id>")
 api.add_resource(PatientHistoryApi, "/api/patient/<int:patient_id>/history")
@@ -120,7 +126,13 @@ api.add_resource(TreatmentApi, "/api/treatment", "/api/treatment/<int:treatment_
 # 6. Doctor Availability
 api.add_resource(DoctorAvailabilityApi, "/api/doctor/availability")
 
-# 7. Data Export
+# 7. Public Doctor Listing (for patients)
+api.add_resource(PublicDoctorApi, "/api/doctors", "/api/doctors/<int:doctor_id>")
+
+# 8. Public Department Listing (for patients)
+api.add_resource(PublicDepartmentApi, "/api/departments", "/api/departments/<int:department_id>")
+
+# 9. Data Export
 api.add_resource(ExportDataApi, "/api/patient/export")
 
 

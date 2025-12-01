@@ -96,6 +96,8 @@ export default {
             appointments: [],
             searchQuery: "",
             errorMessage: null,
+            allDoctors: [],
+            allPatients: [],
         };
     },
     async mounted() {
@@ -171,6 +173,7 @@ export default {
                 if (doctorsResponse.ok) {
                     const result = await doctorsResponse.json();
                     this.doctors = result.doctors || [];
+                    this.allDoctors = [...this.doctors]; // Store original list
                 }
 
                 // Fetch patients
@@ -183,6 +186,7 @@ export default {
                 if (patientsResponse.ok) {
                     const result = await patientsResponse.json();
                     this.patients = result.patients || [];
+                    this.allPatients = [...this.patients]; // Store original list
                 }
 
                 // Fetch appointments
@@ -205,8 +209,34 @@ export default {
         },
 
         search() {
-            // Implement search functionality
-            console.log("Searching for:", this.searchQuery);
+            const query = this.searchQuery.toLowerCase().trim();
+            
+            if (!query) {
+                // If search is empty, restore original lists
+                this.doctors = [...this.allDoctors];
+                this.patients = [...this.allPatients];
+                return;
+            }
+
+            // Search doctors by name or department name
+            this.doctors = this.allDoctors.filter(doctor => {
+                const nameMatch = doctor.name && doctor.name.toLowerCase().includes(query);
+                const departmentMatch = doctor.department_name && doctor.department_name.toLowerCase().includes(query);
+                return nameMatch || departmentMatch;
+            });
+
+            // Search patients by name or ID
+            this.patients = this.allPatients.filter(patient => {
+                const nameMatch = patient.name && patient.name.toLowerCase().includes(query);
+                const idMatch = patient.id && patient.id.toString().includes(query);
+                const emailMatch = patient.email && patient.email.toLowerCase().includes(query);
+                return nameMatch || idMatch || emailMatch;
+            });
+
+            // Show message if no results found
+            if (this.doctors.length === 0 && this.patients.length === 0) {
+                console.log("No results found for:", query);
+            }
         },
 
         logout() {

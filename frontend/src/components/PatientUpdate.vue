@@ -19,7 +19,7 @@
                             <div v-if="errorMessage" class="text-danger">{{ errorMessage }}</div>
                             <button type="submit" class="btn btn-primary">Update Patient</button>
                             <button type="button" class="btn btn-secondary ml-2"
-                                @click="$router.push('/admin-dashboard')">Cancel</button>
+                                @click="$router.push(isPatient ? '/patient-dashboard' : '/admin-dashboard')">Cancel</button>
                         </form>
                     </div>
                 </div>
@@ -37,12 +37,13 @@ export default {
             email: "",
             errorMessage: null,
             patientId: null,
+            isPatient: false,
         };
     },
     methods: {
         async fetchPatientDetails() {
             try {
-                const token = localStorage.getItem('adminToken');
+                const token = this.isPatient ? localStorage.getItem('patientToken') : localStorage.getItem('adminToken');
                 console.log('Fetching patient with ID:', this.patientId);
                 console.log('Token:', token);
 
@@ -88,7 +89,7 @@ export default {
             console.log('Update payload:', payload);
 
             try {
-                const token = localStorage.getItem('adminToken');
+                const token = this.isPatient ? localStorage.getItem('patientToken') : localStorage.getItem('adminToken');
                 const response = await fetch(`http://127.0.0.1:5000/api/patient/${this.patientId}`, {
                     method: "PUT",
                     headers: {
@@ -111,7 +112,13 @@ export default {
                     }));
 
                     alert("Patient updated successfully!");
-                    this.$router.push('/admin-dashboard');
+                    
+                    // Redirect based on user role
+                    if (this.isPatient) {
+                        this.$router.push('/patient-dashboard');
+                    } else {
+                        this.$router.push('/admin-dashboard');
+                    }
                 }
 
             } catch (error) {
@@ -123,26 +130,35 @@ export default {
     async created() {
         console.log('PatientUpdate component created');
 
-        // Check if admin token exists
+        // Check if patient or admin token exists
+        // Check admin first - admin has priority
+        const patientToken = localStorage.getItem('patientToken');
         const adminToken = localStorage.getItem('adminToken');
+        
+        console.log('Patient token exists:', !!patientToken);
         console.log('Admin token exists:', !!adminToken);
 
-        if (!adminToken) {
-            console.log('No admin token, redirecting to home');
-            this.$router.push('/');
+        if (adminToken) {
+            this.isPatient = false;
+        } else if (patientToken) {
+            this.isPatient = true;
         } else {
-            this.patientId = this.$route.params.id;
-            console.log('Patient ID from route params:', this.patientId);
-
-            if (!this.patientId) {
-                console.log('No patient ID, redirecting to dashboard');
-                this.$router.push('/admin-dashboard');
-                return;
-            }
-
-            console.log('Fetching patient details...');
-            await this.fetchPatientDetails();
+            console.log('No token found, redirecting to home');
+            this.$router.push('/');
+            return;
         }
+
+        this.patientId = this.$route.params.id;
+        console.log('Patient ID from route params:', this.patientId);
+
+        if (!this.patientId) {
+            console.log('No patient ID, redirecting to dashboard');
+            this.$router.push(this.isPatient ? '/patient-dashboard' : '/admin-dashboard');
+            return;
+        }
+
+        console.log('Fetching patient details...');
+        await this.fetchPatientDetails();
     }
 }
 </script>

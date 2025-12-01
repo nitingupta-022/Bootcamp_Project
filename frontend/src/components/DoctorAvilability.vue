@@ -4,7 +4,13 @@
             <div class="card-body">
                 <h2 class="card-title h5 mb-3">Doctor's Availability</h2>
                 
-                <div class="table-responsive">
+                <div v-if="loading" class="text-center py-4">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                </div>
+                
+                <div v-else class="table-responsive">
                     <table class="table table-bordered">
                         <thead>
                             <tr>
@@ -58,13 +64,51 @@ export default {
         return {
             availability: [
                 { date: '', morning: '', evening: '' }
-            ]
+            ],
+            loading: true
         }
     },
+    async mounted() {
+        await this.fetchAvailability();
+    },
     methods: {
+        async fetchAvailability() {
+            try {
+                const token = localStorage.getItem('doctorToken');
+                
+                if (!token) {
+                    console.error('No doctor token found');
+                    this.loading = false;
+                    return;
+                }
+                
+                const response = await fetch('http://127.0.0.1:5000/api/doctor/availability', {
+                    method: 'GET',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+                
+                if (response.ok) {
+                    const result = await response.json();
+                    if (result.availability && result.availability.length > 0) {
+                        this.availability = result.availability;
+                    }
+                } else {
+                    console.error('Failed to fetch availability');
+                }
+            } catch (error) {
+                console.error('Error fetching availability:', error);
+            } finally {
+                this.loading = false;
+            }
+        },
+
         addDay() {
             this.availability.push({ date: '', morning: '', evening: '' });
         },
+
         async saveAvailability() {
             try {
                 const token = localStorage.getItem('doctorToken');

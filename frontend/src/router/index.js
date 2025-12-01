@@ -15,6 +15,13 @@ import DoctorDashboard from '@/components/DoctorDashboard.vue'
 import PatientTreatmentUpdate from '@/components/PatientTreatmentUpdate.vue'
 import DoctorAvilability from '@/components/DoctorAvilability.vue'
 
+import PatientDashboard from '@/components/PatientDashboard.vue'
+import ViewDepartmentDeatils from '@/components/ViewDepartmentDeatils.vue'
+import ViewDoctorProfile from '@/components/ViewDoctorProfile.vue'
+import PatientAppointment from '@/components/PatientAppointment.vue'
+import CheckAvailability from '@/components/CheckAvailability.vue'
+import P_Patient_History_Data_Export from '@/components/P_Patient_History_Data_Export.vue'
+
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
@@ -87,8 +94,39 @@ const router = createRouter({
       name: 'doctor-availability',
       component: DoctorAvilability,
     },
-
-
+    {
+      path: '/patient-dashboard',
+      name: 'patient-dashboard',
+      component: PatientDashboard,
+    },
+    {
+      path: '/view-department-details/:id',
+      name: 'view-department-details',
+      component: ViewDepartmentDeatils,
+    },
+    {
+      path: '/view-doctor-profile/:doctorId',
+      name: 'view-doctor-profile',
+      component: ViewDoctorProfile,
+      props: true
+    },
+    {
+      path: '/book-appointment',
+      name: 'book-appointment',
+      component: PatientAppointment
+    },
+    {
+      path: '/check-availability/:doctorId',
+      name: 'check-availability',
+      component: CheckAvailability,
+      props: true
+    },
+    { 
+      path: '/patient-history-data-export/:id',
+      name: 'patient-history-data-export',
+      component: P_Patient_History_Data_Export,
+      props: true
+    }
   ],
 })
 

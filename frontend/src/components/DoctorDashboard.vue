@@ -77,7 +77,7 @@ export default {
     name: "DoctorDashboard",
     data() {
         return {
-            doctorName: "Abcde",
+            doctorName: "",
             appointments: [],
             assignedPatients: [],
             errorMessage: null,
@@ -98,6 +98,22 @@ export default {
 
                 console.log('Fetching doctor data...');
 
+                // Fetch doctor profile from backend
+                const profileResponse = await fetch("http://127.0.0.1:5000/api/doctor/profile", {
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                if (profileResponse.ok) {
+                    const profileData = await profileResponse.json();
+                    console.log('Doctor profile:', profileData);
+                    this.doctorName = profileData.name || 'Doctor';
+                } else {
+                    console.error('Error fetching doctor profile:', await profileResponse.text());
+                }
+
                 // Fetch doctor's appointments using the appointment endpoint
                 // Backend filters by doctor role automatically
                 const appointmentsResponse = await fetch("http://127.0.0.1:5000/api/appointment", {
@@ -113,11 +129,6 @@ export default {
                     const result = await appointmentsResponse.json();
                     console.log('Appointments data:', result);
                     this.appointments = result.appointments || [];
-                    
-                    // Extract doctor name from first appointment
-                    if (this.appointments.length > 0) {
-                        this.doctorName = this.appointments[0].doctor_name || 'Doctor';
-                    }
                     
                     // Extract unique patients from appointments
                     const patientMap = new Map();

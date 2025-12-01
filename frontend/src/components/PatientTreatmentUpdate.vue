@@ -46,6 +46,7 @@ export default {
     name: 'PatientTreatmentUpdate',
     data() {
         return {
+            appointmentId: null,
             patientData: {
                 name: ''
             },
@@ -57,17 +58,20 @@ export default {
         }
     },
     async created() {
+        this.appointmentId = this.$route.params.id
         await this.fetchPatientData()
     },
     methods: {
         async fetchPatientData() {
             try {
-                const patientId = this.$route.params.id
-                const token = localStorage.getItem('adminToken')
+                const appointmentId = this.appointmentId
+                const token = localStorage.getItem('doctorToken')
 
-                const response = await fetch(`http://127.0.0.1:5000/api/patient/${patientId}`, {
+                // Fetch appointment details to get patient info
+                const response = await fetch(`http://127.0.0.1:5000/api/appointment/${appointmentId}`, {
                     headers: {
-                        'Authorization': `Bearer ${token}`
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
                     }
                 })
 
@@ -76,7 +80,7 @@ export default {
                 }
 
                 const data = await response.json()
-                this.patientData = { name: data.name }
+                this.patientData = { name: data.patient_name }
             } catch (error) {
                 console.error('Error fetching patient data:', error)
                 alert('Failed to fetch patient data')
@@ -84,27 +88,35 @@ export default {
         },
         async saveTreatment() {
             try {
-                const patientId = this.$route.params.id
-                const token = localStorage.getItem('adminToken')
+                const appointmentId = this.appointmentId
+                const token = localStorage.getItem('doctorToken')
 
-                const response = await fetch(`http://127.0.0.1:5000/api/patient/${patientId}/treatment`, {
+                const treatmentData = {
+                    appointment_id: appointmentId,
+                    diagnosis: this.treatment.diagnosis,
+                    prescription: this.treatment.prescription,
+                    notes: this.treatment.notes
+                }
+
+                const response = await fetch('http://127.0.0.1:5000/api/treatment', {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
                         'Authorization': `Bearer ${token}`
                     },
-                    body: JSON.stringify(this.treatment)
+                    body: JSON.stringify(treatmentData)
                 })
 
                 if (!response.ok) {
-                    throw new Error(`HTTP error! status: ${response.status}`)
+                    const error = await response.json()
+                    throw new Error(error.message || `HTTP error! status: ${response.status}`)
                 }
 
                 alert('Treatment saved successfully!')
-                this.$router.go(-1)
+                this.$router.push('/doctor-dashboard')
             } catch (error) {
                 console.error('Error saving treatment:', error)
-                alert('Failed to save treatment')
+                alert(`Failed to save treatment: ${error.message}`)
             }
         },
         goBack() {

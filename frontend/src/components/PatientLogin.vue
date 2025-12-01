@@ -64,7 +64,7 @@ export default {
                     // handle success
                     alert("Login Successful");
                     localStorage.setItem('patientToken', result.token);
-                    this.$router.push('/patient');
+                    this.$router.push('/patient-dashboard');
                 }
 
             } catch (error) {
